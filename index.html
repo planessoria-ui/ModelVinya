@@ -33,6 +33,9 @@
       <label class="filebtn">📦 Abrir proyecto
         <input type="file" id="projInput" accept=".json,application/json" hidden>
       </label>
+      <label class="filebtn" title="Detectar con tu modelo entrenado (best.onnx). Corre en tu navegador; necesita internet la primera vez.">🔍 Detectar (IA)
+        <input type="file" id="onnxInput" accept=".onnx" hidden>
+      </label>
       <button id="btnHelp" title="Guía paso a paso">❔ Guía</button>
     </div>
   </header>
@@ -181,6 +184,13 @@
       <p><a class="colab-link" target="_blank" rel="noopener"
         href="https://colab.research.google.com/github/planessoria-ui/ModelVinya/blob/main/auto_labeling/sam3_to_modelvinya.ipynb">▶ Abrir el notebook en Google Colab</a></p>
 
+      <h3>🔍 Detectar con tu modelo entrenado (IA)</h3>
+      <p class="note">Cuando hayas entrenado tu modelo (<code>train_yolo.ipynb</code>) y exportado
+        <code>best.onnx</code>, pulsa <b>🔍 Detectar (IA)</b>, elige el <code>.onnx</code> y el modelo
+        marcará las bayas (y el racimo) de la imagen actual <b>en tu propio navegador</b>, sin servidor.
+        La primera vez descarga el motor (necesita internet) y puede tardar unos segundos.
+        Revisa y corrige el resultado como siempre.</p>
+
       <h3>🎯 Verdad terreno: ¿media de todas o de una?</h3>
       <p class="note">Son las medidas <b>reales</b> (con la mano, calibre y balanza), no las de la
         foto. El diámetro y el peso de baya deben ser <b>la media de una muestra</b> de bayas, nunca
@@ -216,6 +226,7 @@
   <script src="js/canvas.js"></script>
   <script src="js/tools.js"></script>
   <script src="js/io.js"></script>
+  <script src="js/infer.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
