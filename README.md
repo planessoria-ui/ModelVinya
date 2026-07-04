@@ -10,6 +10,26 @@ aplicación **web estática**: no necesita instalación, ni servidor, ni conexi�
 > Detector de objectes per a comptar número de raïms per racim i cep i segmentació per a
 > predir diàmetres a través de referència coneguda real.
 
+## 🗺️ Flujo completo (de la foto al conteo con IA)
+
+```
+  ┌─────────────┐   ┌──────────────┐   ┌──────────────┐   ┌───────────┐   ┌────────────┐
+  │ 1. CAPTURAR │─▶│ 2. ETIQUETAR │─▶│ 3. REVISAR   │─▶│ 4. ENTRENAR│─▶│ 5. PREDECIR│
+  │ fotos       │   │ (auto)       │   │ (anotador)   │   │ YOLOv11    │   │ + oclusión │
+  └─────────────┘   └──────────────┘   └──────────────┘   └───────────┘   └────────────┘
+        campo/bandeja   SAM3 / OpenCV      corregir a mano    best.pt/onnx   fotos nuevas
+```
+
+| Paso | Herramienta | Qué hace |
+|---|---|---|
+| **1. Capturar** | — | Fotos de campo (racimo en planta) y/o bandeja con regla (para diámetro). |
+| **2. Etiquetar (auto)** | **Bandeja:** [`safata_opencv.ipynb`](auto_labeling/safata_opencv.ipynb) (solo OpenCV, sin GPU) · **Campo:** [`sam3_to_modelvinya.ipynb`](auto_labeling/sam3_to_modelvinya.ipynb) (SAM 3) | Pre-marca las bayas y genera un `.json` importable en el anotador. |
+| **3. Revisar** | [**Anotador web**](https://planessoria-ui.github.io/ModelVinya/) | Corregir a mano, poner escala (📏), rellenar ficha y verdad terreno, exportar **YOLO .zip** + **CSV**. |
+| **4. Entrenar** | [`train_yolo.ipynb`](auto_labeling/train_yolo.ipynb) | Entrena YOLOv11 (2 clases: `baya`, `racimo`) con uno o varios `.zip`. Exporta `best.pt` y `best.onnx`. |
+| **5. Predecir** | [`predict.ipynb`](auto_labeling/predict.ipynb) · o el botón **🔍 Detectar (IA)** del anotador (ONNX en el navegador) | Cuenta bayas/racimos en fotos nuevas y estima el total con el **factor de oclusión** (calibrado desde el CSV). |
+
+📖 Para escalar bien (protocolo de anotación + estrategia en 2 etapas): **[`auto_labeling/GUIA_ESCALAT.md`](auto_labeling/GUIA_ESCALAT.md)**.
+
 ## ¿Qué hace?
 
 1. **Cargar fotos** de racimos.
