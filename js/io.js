@@ -105,6 +105,7 @@ window.MV = window.MV || {};
   function yoloLabelFor(im) {
     if (!im.w || !im.h) return '';
     const lines = [];
+    // clase 0 = baya (una caja cuadrada por círculo)
     im.bayas.forEach(function (b) {
       const xc = clamp01(b.cx / im.w);
       const yc = clamp01(b.cy / im.h);
@@ -112,6 +113,19 @@ window.MV = window.MV || {};
       const h = clamp01((2 * b.r) / im.h);
       lines.push('0 ' + f6(xc) + ' ' + f6(yc) + ' ' + f6(w) + ' ' + f6(h));
     });
+    // clase 1 = racimo (caja englobante del polígono, para el detector de la etapa 1)
+    if (im.racimo && im.racimo.puntos && im.racimo.puntos.length >= 3) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      im.racimo.puntos.forEach(function (p) {
+        x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]);
+        x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]);
+      });
+      const xc = clamp01(((x0 + x1) / 2) / im.w);
+      const yc = clamp01(((y0 + y1) / 2) / im.h);
+      const w = clamp01((x1 - x0) / im.w);
+      const h = clamp01((y1 - y0) / im.h);
+      if (w > 0 && h > 0) lines.push('1 ' + f6(xc) + ' ' + f6(yc) + ' ' + f6(w) + ' ' + f6(h));
+    }
     return lines.join('\n');
   }
   function clamp01(x) { return Math.max(0, Math.min(1, x)); }
@@ -135,6 +149,7 @@ window.MV = window.MV || {};
       '',
       'names:',
       '  0: baya',
+      '  1: racimo',
       '',
     ].join('\n');
   }
@@ -174,7 +189,7 @@ window.MV = window.MV || {};
       '',
       'Estructura:',
       '  images/   -> tus fotos de racimos',
-      '  labels/   -> etiquetas YOLO (clase 0 = baya), una por imagen',
+      '  labels/   -> etiquetas YOLO (clase 0 = baya, clase 1 = racimo), una por imagen',
       '  data.yaml -> configuración del dataset',
       '',
       'IMPORTANTE: separa imágenes y etiquetas en subcarpetas train/ y val/',
