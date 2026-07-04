@@ -44,3 +44,9 @@ Es filtren deteccions per **confiança** (`SCORE_MIN`) i per **àrea** (`AREA_MI
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/planessoria-ui/ModelVinya/blob/main/auto_labeling/train_yolo.ipynb)
 
 Quan tinguis les fotos etiquetades i exportades com a **YOLO dataset (.zip)** des de l'anotador, obre `train_yolo.ipynb` per entrenar el detector de baies.
+
+## Predir amb el teu model (comptar + oclusió)
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/planessoria-ui/ModelVinya/blob/main/auto_labeling/predict.ipynb)
+
+Amb el `best.pt` entrenat, `predict.ipynb` detecta racims i baies en fotos noves, compta i estima el total amb el factor d'oclusió (calibrat des del CSV de l'anotador).

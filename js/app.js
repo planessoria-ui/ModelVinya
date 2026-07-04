@@ -220,6 +220,11 @@ window.MV = window.MV || {};
       reader.readAsText(file);
     });
 
+    document.getElementById('onnxInput').addEventListener('change', function (e) {
+      const file = e.target.files[0]; e.target.value = '';
+      if (file && MV.infer) MV.infer.detectCurrent(file);
+    });
+
     document.getElementById('btnUndo').addEventListener('click', function () { if (MV.undo()) refreshAll(); });
     document.getElementById('btnRedo').addEventListener('click', function () { if (MV.redo()) refreshAll(); });
     document.getElementById('btnZoomIn').addEventListener('click', function () { MV.canvas.zoomCenter(1.2); MV.canvas.draw(); });

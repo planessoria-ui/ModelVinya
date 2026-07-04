@@ -58,3 +58,9 @@ Per començar, un **sol model de 2 classes** ja et serveix. Si barreges safata i
 - **El que de veritat mesura l'objectiu:** error de comptatge `|real − predit|` (MAE), i **R²**
   de la calibració d'oclusió i de diàmetre.
 - Reserva sempre un conjunt de **test** (fotos no vistes) per mesurar-ho de debò.
+
+## Predir amb el teu model (comptar + oclusió)
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/planessoria-ui/ModelVinya/blob/main/auto_labeling/predict.ipynb)
+
+Amb el `best.pt` entrenat, `predict.ipynb` detecta racims i baies en fotos noves, compta i estima el total amb el factor d'oclusió (calibrat des del CSV de l'anotador).
