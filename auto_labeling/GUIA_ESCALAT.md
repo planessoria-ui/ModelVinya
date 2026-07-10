@@ -13,6 +13,37 @@ un sol racim aïllat i repetir-ho **no escala** (dona un model estret).
 
 Mantén-los **separats**: són dominis diferents (fons blanc vs fulles).
 
+> **Regla d'or:** per al model que escala, **fotos amb varis racims i marcant-ho tot**; guarda els
+> **primers plans individuals** per al diàmetre i per afegir varietat. **No entrenis només amb
+> racims aïllats.**
+
+## 1-bis. Guia de captura de fotos
+
+### 📷 Camp (per COMPTAR) — el conjunt principal
+- **Enquadrament:** planta / tros de carrera amb **varis racims** a la vez (2–6 racims per foto).
+  No enquadris només un racim aïllat.
+- **Distància:** prou a prop perquè les **baies es vegin clares i separables** (si les baies
+  surten diminutes/borroses, no es poden marcar bé → el model aprèn malament). Regla: si a ull no
+  distingeixes baies individuals, estàs massa lluny.
+- **Angle:** frontal al racim, càmera estable. Fes també algunes **lleugerament laterals** per
+  donar varietat (evita sempre el mateix angle).
+- **Llum:** difusa millor que sol dur (menys ombres i brillantors). Fes matí **i** tarda.
+- **Fons:** natural (fulles, filferros) — és el que trobarà el model de veritat.
+- **Quantitat:** apunta a **≥ 15–30 fotos per varietat** i per estadi fenològic; com més i més
+  variades, millor (desenes-centenars en total).
+
+### 🔬 Primer pla / safata (per DIÀMETRE) — conjunt secundari
+- Baies **soltes sobre fons blanc** amb un **regle/referència** ben visible i pla (mateix pla que
+  les baies, sense inclinació → escala correcta).
+- Il·luminació uniforme; evita ombres que "engreixin" les baies.
+- No cal el racim; aquí importa la **mida** de cada baia.
+
+### ✅ Checklist ràpid abans de disparar
+1. Es veuen les baies **prou grans** per marcar-les? (si no → acosta't)
+2. Hi ha **varietat** (angle/llum/distància) respecte a les altres fotos?
+3. Per a diàmetre: **regle pla** i visible?
+4. Anota quina **varietat / estadi** és (per omplir la fitxa després).
+
 ## 2. Protocol d'anotació (la clau)
 
 - **Marca TOT el que és visible** a cada foto: totes les **baies** (⭕) i el **racim** (⬠).
