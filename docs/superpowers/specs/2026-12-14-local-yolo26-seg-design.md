@@ -1,6 +1,6 @@
 # ModelVinya local — YOLO26n-seg + pre-etiquetatge i revisió amb Qwen (disseny)
 
-Data: 2026-12-14 · Estat: pendent d'aprovació
+Data: 2026-12-14 · Estat: aprovat
 
 ## 1. Intenció i per què
 
@@ -127,7 +127,21 @@ ModelVinya/
   totes amb l'intèrpret `/home/paupl/projectes/yolo/bin/python`.
 - `.vscode/settings.json`: intèrpret per defecte = aquest venv.
 
-### 5.5 Tests
+### 5.5 Anotador web: diversos racims per foto (decisió D1 = a)
+- Model: `img.racimos = [{puntos, closed}]` substitueix `img.racimo`.
+- Compatibilitat: en carregar, `o.racimos` si existeix; si no, `o.racimo ? [o.racimo] : []`. En desar,
+  s'escriu `racimos` **i** `racimo = racimos[0] || null` (perquè els notebooks antics segueixin funcionant).
+  L'autosave i l'historial (undo/redo) inclouen `racimos`.
+- Eina ⬠: si l'últim racim està obert, afegeix vèrtex/tanca; si no, en comença un de nou.
+- Selecció de vèrtex: `{type:'racimoPt', ri, index}`; arrossegar, fletxes i Supr funcionen igual; un racim
+  sense vèrtexs s'elimina de la llista.
+- "✂ Fuera del racimo": conserva les baies que són dins de **qualsevol** racim.
+- Mètriques: `A_racimo` = suma de les àrees dels racims (densitat i ocupació sobre aquest total). La fitxa i
+  la veritat terreny continuen sent per imatge (pensades per a primers plans d'un sol racim).
+- Export YOLO: una caixa classe 1 per racim. `infer.js`: afegeix tots els racims detectats.
+- Python (`project.py`) llegeix i escriu el mateix format.
+
+### 5.6 Tests
 - Unitat: cercle→polígon, normalització/retall, lectura/escriptura de JSON (round-trip compatible amb
   l'anotador), parsing de respostes de Qwen (vàlides, invàlides, fora de límits), regles de review,
   ajust d'oclusió.
@@ -140,9 +154,7 @@ ModelVinya/
 - Disseny proposat acceptat ("endavant amb el teu disseny"). ✔
 
 ## 7. Decisions obertes / de l'implementador
-- **D1 (usuari): diversos racims per foto.** L'anotador només desa un polígon de racim per imatge.
-  Opcions: (a) ampliar l'anotador a `racimos: [...]` mantenint compatibilitat amb `racimo`; (b) en
-  aquesta fase, només el racim més gran es desa al JSON i la resta es perden.
+- **D1 (usuari): diversos racims per foto → (a) ampliar l'anotador** (§5.5). ✔
 - Implementador: nombre de vèrtexs del polígon de baia, simplificació del polígon SAM, llindars de
   review (configurables a `config.yaml`).
 - Mida SAM: `sam2.1_b.pt` per defecte (≈160 MB).
