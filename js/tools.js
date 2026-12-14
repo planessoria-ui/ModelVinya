@@ -115,6 +115,8 @@ window.MV = window.MV || {};
     }
 
     if (tool === 'racimo') {
+      // segundo clic de un doble clic: lo gestiona onDblClick (evita racimos fantasma)
+      if (e.detail > 1) return;
       const last = img.racimos[img.racimos.length - 1];
       if (!last || last.closed) {
         // empezar un racimo nuevo
