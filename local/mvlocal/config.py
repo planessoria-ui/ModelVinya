@@ -12,6 +12,7 @@ DEFAULTS = {
     "train": {
         "model": "yolo26n-seg.pt", "imgsz": 1024, "batch": -1,
         "epochs": 150, "patience": 30,
+        "workers": None,  # None = ultralytics default
     },
     "predict": {"conf": 0.25},
     "review": {

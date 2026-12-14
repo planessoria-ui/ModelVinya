@@ -67,7 +67,7 @@ def _index_images(images_dir: Path | None) -> dict[str, Path]:
 
 
 def build_dataset(projects: list[Path], out: Path, images_dir: Path | None = None,
-                  val_frac: float = 0.2, seed: int = 0, n_vertices: int = 24) -> dict:
+                  val_frac: float = 0.2, seed: int = 0, n_vertices: int = 24, progress=None) -> dict:
     out = Path(out)
     managed = [out / sub / split for sub in ("images", "labels") for split in ("train", "val")]
     if images_dir:
@@ -81,9 +81,12 @@ def build_dataset(projects: list[Path], out: Path, images_dir: Path | None = Non
     items: list[tuple[str, bytes, list[str]]] = []  # (stem, jpeg bytes, label lines)
     used: set[str] = set()
 
-    for proj_path in projects:
-        for img in load_project(proj_path).get("images", []):
-            nombre = img.get("nombre") or ""
+    todo = [img for proj_path in projects for img in load_project(proj_path).get("images", [])]
+    for n, img in enumerate(todo, 1):
+        nombre = img.get("nombre") or ""
+        if progress:
+            progress(n, len(todo), nombre)
+        try:
             if img.get("dataURL"):
                 pil = data_url_to_image(img["dataURL"])
             else:
@@ -98,15 +101,20 @@ def build_dataset(projects: list[Path], out: Path, images_dir: Path | None = Non
                 log.warning("%s: no bayas or valid racimos, skipped", nombre)
                 skipped.append(nombre)
                 continue
-            stem = _stem(nombre) or "img"
-            name, k = stem, 0
-            while name.lower() in used:
-                k += 1
-                name = f"{stem}_{k}"
-            used.add(name.lower())
             buf = io.BytesIO()
             pil.save(buf, format="JPEG", quality=95)
-            items.append((name, buf.getvalue(), lines))
+        except Exception as e:  # never abort the run for one image
+            log.warning("Avís: %s: imatge il·legible o dades no vàlides (%s: %s); s'omet",
+                        nombre, type(e).__name__, e)
+            skipped.append(nombre)
+            continue
+        stem = _stem(nombre) or "img"
+        name, k = stem, 0
+        while name.lower() in used:
+            k += 1
+            name = f"{stem}_{k}"
+        used.add(name.lower())
+        items.append((name, buf.getvalue(), lines))
 
     random.Random(seed).shuffle(items)
     n_val = max(1, round(len(items) * val_frac)) if len(items) >= 2 else 0

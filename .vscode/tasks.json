@@ -4,7 +4,7 @@
     {
       "label": "MV: convert",
       "type": "shell",
-      "command": "/home/paupl/projectes/yolo/bin/python -m mvlocal convert --project \"${input:mvProject}\" --images \"${input:mvImages}\"",
+      "command": "/home/paupl/projectes/yolo/bin/python -m mvlocal convert --project \"${input:mvProject}\" --images \"${input:mvImagesOpt}\"",
       "options": {
         "cwd": "${workspaceFolder}/local"
       },
@@ -22,7 +22,7 @@
     {
       "label": "MV: predict",
       "type": "shell",
-      "command": "/home/paupl/projectes/yolo/bin/python -m mvlocal predict --images \"${input:mvImages}\" --project \"${input:mvProject}\"",
+      "command": "/home/paupl/projectes/yolo/bin/python -m mvlocal predict --images \"${input:mvImages}\" --project \"${input:mvProjectOpt}\"",
       "options": {
         "cwd": "${workspaceFolder}/local"
       },
@@ -40,7 +40,7 @@
     {
       "label": "MV: review",
       "type": "shell",
-      "command": "/home/paupl/projectes/yolo/bin/python -m mvlocal review --project \"${input:mvProject}\" --images \"${input:mvImages}\" --qwen",
+      "command": "/home/paupl/projectes/yolo/bin/python -m mvlocal review --project \"${input:mvProject}\" --images \"${input:mvImagesOpt}\" --qwen",
       "options": {
         "cwd": "${workspaceFolder}/local"
       },
@@ -83,10 +83,22 @@
       "default": "data/projecte.json"
     },
     {
+      "id": "mvProjectOpt",
+      "type": "promptString",
+      "description": "Fitxer JSON de l'anotador amb escales (deixa-ho buit si no en tens)",
+      "default": ""
+    },
+    {
       "id": "mvImages",
       "type": "promptString",
       "description": "Carpeta amb les fotos",
       "default": "data/fotos"
+    },
+    {
+      "id": "mvImagesOpt",
+      "type": "promptString",
+      "description": "Carpeta amb les fotos (deixa-ho buit si el JSON ja porta les imatges)",
+      "default": ""
     },
     {
       "id": "mvEpochs",

@@ -5,7 +5,6 @@ import math
 from pathlib import Path
 
 from .project import get_racimos
-from .qwen import QwenError
 
 TIPOS = ["fora_racim", "duplicada", "radi_anomal", "sense_escala", "sense_racim",
          "diferencia_comptatge", "possible_oblit", "sense_prediccio"]
@@ -130,15 +129,18 @@ def qwen_verify(issues: list[dict], img, qwen, max_crops: int) -> list[dict]:
         iss = dict(iss)
         if (calls < max_crops and iss.get("cx") is not None
                 and iss.get("cy") is not None and iss.get("r") is not None):
-            calls += 1
             half = 2 * iss["r"]
             box = (max(0, int(iss["cx"] - half)), max(0, int(iss["cy"] - half)),
                    min(w, int(math.ceil(iss["cx"] + half))), min(h, int(math.ceil(iss["cy"] + half))))
-            try:
-                res = qwen.is_berry(img.crop(box))
-                iss["es_baya"], iss["motiu"] = res["es_baya"], res["motiu"]
-            except QwenError:
-                iss["es_baya"], iss["motiu"] = None, "error"
+            if box[2] <= box[0] or box[3] <= box[1]:  # centre far outside the image
+                iss["es_baya"], iss["motiu"] = None, "fora de la imatge"
+            else:
+                calls += 1
+                try:
+                    res = qwen.is_berry(img.crop(box))
+                    iss["es_baya"], iss["motiu"] = res["es_baya"], res["motiu"]
+                except Exception:  # QwenError or anything odd: never abort the review
+                    iss["es_baya"], iss["motiu"] = None, "error"
         out.append(iss)
     return out
 

@@ -147,3 +147,29 @@ def test_build_dataset_unique_names(tmp_path, names):
     res = build_dataset([p], out)
     files = [f.name.lower() for d in ("train", "val") for f in (out / "images" / d).glob("*.jpg")]
     assert len(files) == len(set(files)) == len(names) == res["train"] + res["val"]
+
+
+def test_build_dataset_skips_bad_dataurl_and_corrupt_image(tmp_path, caplog):
+    bad_url = new_image("malament.jpg", 100, 80, "data:image/jpeg;base64,@@@@")
+    bad_url["bayas"] = [{"cx": 50, "cy": 40, "r": 10}]
+    no_comma = new_image("senseComa.jpg", 100, 80, "nomesText")
+    no_comma["bayas"] = [{"cx": 50, "cy": 40, "r": 10}]
+    corrupt = new_image("trencada.jpg", 100, 80, "data:image/jpeg;base64,AAAA")
+    corrupt["bayas"] = [{"cx": 50, "cy": 40, "r": 10}]
+    p = _save(tmp_path, [bad_url, no_comma, corrupt, _du_img("bona.jpg", (0, 200, 0)),
+                         _du_img("bona2.jpg", (0, 100, 0))])
+    seen = []
+    res = build_dataset([p], tmp_path / "ds", progress=lambda i, n, name: seen.append((i, n)))
+    assert res["train"] + res["val"] == 2
+    assert res["skipped"] == ["malament.jpg", "senseComa.jpg", "trencada.jpg"]
+    assert "malament.jpg" in caplog.text and seen[-1] == (5, 5)
+
+
+def test_build_dataset_skips_corrupt_file_on_disk(tmp_path):
+    imgs_dir = tmp_path / "images"
+    imgs_dir.mkdir()
+    (imgs_dir / "x.jpg").write_text("no sóc una imatge", encoding="utf-8")
+    img = new_image("x.jpg", 100, 80, None)
+    img["bayas"] = [{"cx": 50, "cy": 40, "r": 10}]
+    res = build_dataset([_save(tmp_path, [img])], tmp_path / "ds", images_dir=imgs_dir)
+    assert res["skipped"] == ["x.jpg"]

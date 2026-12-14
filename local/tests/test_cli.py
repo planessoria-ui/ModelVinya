@@ -101,11 +101,114 @@ def test_invalid_config_yaml(tmp_path, capsys):
 
 
 @pytest.mark.slow
-def test_predict_corrupt_image(tmp_path, capsys, smoke_model):
+def test_predict_corrupt_image(tmp_path, capsys, caplog, smoke_model):
     imgs = tmp_path / "imgs"
     imgs.mkdir()
     (imgs / "trencada.jpg").write_text("no sóc una imatge", encoding="utf-8")
     code = main(["--config", _cfg(tmp_path), "predict", "--images", str(imgs),
                  "--model", str(smoke_model)])
     assert code == 1
-    _no_traceback(capsys, "trencada.jpg")
+    assert "trencada.jpg" in caplog.text  # per-image warning
+    err = capsys.readouterr().err
+    assert "Traceback" not in err and "Cap imatge" in err
+
+
+def _project_with(tmp_path, images):
+    from mvlocal.project import new_project, save_project
+    pj = tmp_path / "p.json"
+    save_project(new_project(images), pj)
+    return pj
+
+
+def test_empty_string_options_mean_not_given(tmp_path, capsys):
+    from mvlocal.project import new_image
+    img = new_image("a.jpg", 100, 100, None)
+    img["bayas"] = [{"cx": 20, "cy": 20, "r": 5}]
+    pj = _project_with(tmp_path, [img])
+    out = tmp_path / "rev"
+    code = main(["--config", _cfg(tmp_path), "review", "--project", str(pj), "--images", "",
+                 "--model", "", "--out", str(out)])
+    assert code == 0 and (out / "report.csv").exists()
+    assert "[1/1] a.jpg" in capsys.readouterr().out
+
+
+def test_review_missing_images_folder_only_warns(tmp_path, capsys):
+    from mvlocal.project import new_image
+    img = new_image("a.jpg", 100, 100, None)
+    img["bayas"] = [{"cx": 20, "cy": 20, "r": 5}]
+    pj = _project_with(tmp_path, [img])
+    code = main(["--config", _cfg(tmp_path), "review", "--project", str(pj),
+                 "--images", str(tmp_path / "no_existeix"), "--out", str(tmp_path / "rev")])
+    assert code == 0
+    assert "Avís" in capsys.readouterr().out
+
+
+def test_review_bad_image_does_not_abort(tmp_path, capsys):
+    from mvlocal.project import new_image
+    bad = new_image("dolenta.jpg", 100, 100, None)
+    bad["bayas"] = [{"cy": 20, "r": 5}]  # no cx
+    good = new_image("bona.jpg", 100, 100, None)
+    good["bayas"] = [{"cx": 20, "cy": 20, "r": 5}]
+    pj = _project_with(tmp_path, [bad, good])
+    out = tmp_path / "rev"
+    code = main(["--config", _cfg(tmp_path), "review", "--project", str(pj), "--out", str(out)])
+    assert code == 0
+    cap = capsys.readouterr()
+    assert "dolenta.jpg" in cap.out and "Traceback" not in cap.err
+    assert "bona.jpg" in (out / "report.csv").read_text(encoding="utf-8")
+
+
+def test_predict_empty_project_and_model_ignored(tmp_path, capsys):
+    imgs = tmp_path / "imgs"
+    imgs.mkdir()
+    (imgs / "a.jpg").write_bytes(b"x")
+    code = main(["--config", _cfg(tmp_path), "predict", "--images", str(imgs),
+                 "--project", "", "--model", "", "--calib", ""])
+    assert code == 1  # reaches the "model not found" check, not a project/calib error
+    assert "No s'ha trobat el model" in capsys.readouterr().err
+
+
+def test_prelabel_without_model_and_qwen_fails(tmp_path, capsys):
+    from PIL import Image
+    imgs = tmp_path / "imgs"
+    imgs.mkdir()
+    Image.new("RGB", (30, 30)).save(imgs / "a.jpg")
+    code = main(["--config", _cfg(tmp_path), "prelabel", "--images", str(imgs), "--no-qwen"])
+    assert code == 1
+    assert "res per pre-etiquetar" in capsys.readouterr().err
+    assert not (tmp_path / "data" / "prelabel").exists() or not list((tmp_path / "data" / "prelabel").iterdir())
+
+
+@pytest.mark.parametrize("per_file,expected", [(2, 3), (30, 1)])
+def test_prelabel_per_file_naming(tmp_path, capsys, caplog, monkeypatch, per_file, expected):
+    from PIL import Image
+    import mvlocal.__main__ as m
+
+    class FakeQwen:
+        def available(self):
+            return True
+
+        def detect_clusters(self, img):
+            return []
+
+    monkeypatch.setattr(m, "_make_qwen", lambda cfg: FakeQwen())
+    imgs = tmp_path / "imgs"
+    imgs.mkdir()
+    for n in range(5):
+        Image.new("RGB", (30, 30)).save(imgs / f"i{n}.jpg")
+    (imgs / "trencada.jpg").write_text("no sóc una imatge", encoding="utf-8")
+    out = tmp_path / "pl"
+    code = main(["--config", _cfg(tmp_path), "prelabel", "--images", str(imgs),
+                 "--out", str(out), "--per-file", str(per_file)])
+    assert code == 0
+    files = sorted(p.name for p in out.glob("projecte_prelabel_*.json"))
+    assert files == [f"projecte_prelabel_{k:02d}.json" for k in range(1, expected + 1)]
+    cap = capsys.readouterr()
+    assert "[6/6] trencada.jpg" in cap.out and "projecte_prelabel_01.json" in cap.out
+    assert "trencada.jpg" in caplog.text  # warning, no traceback
+    assert "Traceback" not in cap.err
+
+
+def test_train_workers_default_is_none():
+    from mvlocal.config import load_config
+    assert load_config()["train"]["workers"] is None

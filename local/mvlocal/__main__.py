@@ -40,7 +40,13 @@ def _need_json(path: Path, what: str = "projecte") -> Path:
     return path
 
 
-def _list_images(images: str) -> list[Path]:
+def _progress(i: int, n: int, name: str) -> None:
+    print(f"[{i}/{n}] {name}", flush=True)
+
+
+def _list_images(images: str | None) -> list[Path]:
+    if not images:
+        raise UserError("Cal indicar la carpeta de fotos (--images).")
     d = Path(images)
     if not d.is_dir():
         raise UserError(f"No s'ha trobat la carpeta d'imatges: {d}")
@@ -76,12 +82,15 @@ def _make_qwen(cfg):
 def cmd_convert(args, cfg) -> int:
     from .convert import build_dataset
 
+    if not args.project:
+        raise UserError("Cal indicar el projecte JSON (--project).")
     projects = [_need_json(p) for p in args.project]
     out = Path(args.out) if args.out else _data_dir(cfg) / "dataset"
     c = cfg["convert"]
     try:
         res = build_dataset(projects, out, Path(args.images) if args.images else None,
-                            val_frac=c["val_frac"], seed=c["seed"], n_vertices=c["berry_vertices"])
+                            val_frac=c["val_frac"], seed=c["seed"], n_vertices=c["berry_vertices"],
+                            progress=_progress)
     except ValueError as e:
         raise UserError(str(e))
     print(f"Dataset a {out}: {res['train']} train, {res['val']} val, "
@@ -137,9 +146,13 @@ def cmd_predict(args, cfg) -> int:
             raise UserError(str(e))
         print(f"Oclusió: mètode {occ['method']}, {occ['n']} mostres, MAE {occ['mae']:.2f}")
     out = Path(args.out) if args.out else _data_dir(cfg) / "predictions"
-    rows = predict_images(model, images, out, cfg, scales=scales, occ=occ)
-    total = sum(r["N_visible"] for r in rows)
-    print(f"{len(rows)} imatges, {total} bayes visibles. Resultats a {out / 'prediccions.csv'}")
+    rows = predict_images(model, images, out, cfg, scales=scales, occ=occ, progress=_progress)
+    ok = [r for r in rows if "error" not in r]
+    total = sum(r["N_visible"] for r in ok)
+    print(f"{len(ok)} imatges, {total} bayes visibles, {len(rows) - len(ok)} amb error. "
+          f"Resultats a {out / 'prediccions.csv'} (i {out / 'bayas.csv'})")
+    if not ok:
+        return _fail("Cap imatge s'ha pogut processar (vegeu la columna 'error' del CSV).")
     return 0
 
 
@@ -160,14 +173,34 @@ def cmd_prelabel(args, cfg) -> int:
             print(f"Avís: Ollama/{cfg['qwen']['model']} no disponible; "
                   "es continua sense Qwen (clústers del model YOLO).")
             qwen = None
-    project, warnings = prelabel_images(images, cfg, model, qwen)
-    out = Path(args.out) if args.out else _data_dir(cfg) / "prelabel" / "projecte_prelabel.json"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    save_project(project, out)
-    n_b = sum(len(i["bayas"]) for i in project["images"])
-    n_r = sum(len(i["racimos"]) for i in project["images"])
-    print(f"{len(images)} imatges: {n_b} bayes, {n_r} raïms, {len(warnings)} avisos. "
-          f"Obre {out} a l'anotador.")
+    if model is None and qwen is None:
+        return _fail("No hi ha model entrenat ni Qwen disponible: no hi ha res per pre-etiquetar. "
+                     "Entrena un model (MV: train) o engega Ollama amb Qwen.")
+    out = Path(args.out) if args.out else _data_dir(cfg) / "prelabel"
+    if out.suffix.lower() == ".json":
+        raise UserError(f"--out ha de ser una carpeta, no un fitxer: {out}")
+    if args.per_file < 1:
+        raise UserError("--per-file ha de ser 1 o més.")
+    out.mkdir(parents=True, exist_ok=True)
+    written, counts = [], {"b": 0, "r": 0, "i": 0}
+
+    def write_chunk(project, k):
+        f = out / f"projecte_prelabel_{k:02d}.json"
+        save_project(project, f)
+        written.append(f)
+        counts["i"] += len(project["images"])
+        counts["b"] += sum(len(i["bayas"]) for i in project["images"])
+        counts["r"] += sum(len(i["racimos"]) for i in project["images"])
+
+    _, warnings = prelabel_images(images, cfg, model, qwen, progress=_progress,
+                                  per_file=args.per_file, on_chunk=write_chunk)
+    print(f"{counts['i']} de {len(images)} imatges: {counts['b']} bayes, {counts['r']} raïms, "
+          f"{len(warnings)} avisos.")
+    if not written:
+        return _fail("Cap imatge s'ha pogut pre-etiquetar.")
+    print("Fitxers per obrir a l'anotador (un darrere l'altre):")
+    for f in written:
+        print(f"  {f}")
     return 0
 
 
@@ -191,6 +224,8 @@ def cmd_review(args, cfg) -> int:
     from .project import data_url_to_image, load_project, open_image
     from .review import check_rules, compare_with_model, qwen_verify, write_report
 
+    if not args.project:
+        raise UserError("Cal indicar el projecte JSON (--project).")
     proj_path = _need_json(args.project)
     project = load_project(proj_path)
     model_path = _default_model(cfg, args.model)
@@ -207,36 +242,49 @@ def cmd_review(args, cfg) -> int:
     if args.images:
         d = Path(args.images)
         if not d.is_dir():
-            raise UserError(f"No s'ha trobat la carpeta d'imatges: {d}")
-        for p in sorted(d.iterdir()):
-            if p.is_file() and p.suffix.lower() in IMAGE_EXTS:
-                index.setdefault(p.stem.lower(), p)
+            print(f"Avís: no s'ha trobat la carpeta d'imatges: {d}; "
+                  "només s'usen les imatges incrustades al JSON.")
+        else:
+            for p in sorted(d.iterdir()):
+                if p.is_file() and p.suffix.lower() in IMAGE_EXTS:
+                    index.setdefault(p.stem.lower(), p)
     yolo = None
     if model_path is not None:
         from ultralytics import YOLO
         yolo = YOLO(str(model_path))
 
     issues, thumbs = [], {}
-    for img in project.get("images", []):
+    images = project.get("images", [])
+    for n, img in enumerate(images, 1):
         nombre = img.get("nombre", "")
-        found = check_rules(img, cfg)
-        pil = None
-        if yolo is not None or qwen is not None:
-            if img.get("dataURL"):
-                pil = data_url_to_image(img["dataURL"])
-            elif index.get(_stem(nombre)):
-                pil = open_image(index[_stem(nombre)])
-            else:
-                print(f"Avís: {nombre}: no es troba la imatge (usa --images); "
-                      "només es comproven les regles.")
-        if pil is not None and yolo is not None:
-            bgr = np.array(pil)[:, :, ::-1].copy()
-            res = yolo.predict(bgr, imgsz=cfg["train"]["imgsz"], conf=cfg["predict"]["conf"],
-                               retina_masks=True, verbose=False)[0]
-            preds, _ = result_to_annotations(res, cfg["predict"]["conf"])
-            found += compare_with_model(img, preds, cfg)
-        if pil is not None and qwen is not None:
-            found = qwen_verify(found, pil, qwen, cfg["review"]["qwen_max_crops"])
+        _progress(n, len(images), nombre)
+        try:
+            rules = check_rules(img, cfg)
+        except Exception as e:  # never abort the run for one image
+            print(f"Avís: {nombre}: dades no vàlides ({type(e).__name__}: {e}); s'omet.")
+            continue
+        found, pil = rules, None
+        try:
+            if yolo is not None or qwen is not None:
+                if img.get("dataURL"):
+                    pil = data_url_to_image(img["dataURL"])
+                elif index.get(_stem(nombre)):
+                    pil = open_image(index[_stem(nombre)])
+                else:
+                    print(f"Avís: {nombre}: no es troba la imatge (usa --images); "
+                          "només es comproven les regles.")
+            if pil is not None and yolo is not None:
+                bgr = np.array(pil)[:, :, ::-1].copy()
+                res = yolo.predict(bgr, imgsz=cfg["train"]["imgsz"], conf=cfg["predict"]["conf"],
+                                   retina_masks=True, verbose=False)[0]
+                preds, _ = result_to_annotations(res, cfg["predict"]["conf"])
+                found = rules + compare_with_model(img, preds, cfg)
+            if pil is not None and qwen is not None:
+                found = qwen_verify(found, pil, qwen, cfg["review"]["qwen_max_crops"])
+        except Exception as e:  # keep the rule findings for this image
+            print(f"Avís: {nombre}: no s'ha pogut revisar amb la imatge ({type(e).__name__}: {e}); "
+                  "només es comproven les regles.")
+            found, pil = rules, None
         for iss in found:
             if pil is not None:
                 t = _thumb(pil, iss)
@@ -249,7 +297,7 @@ def cmd_review(args, cfg) -> int:
     for i in issues:
         kinds[i["tipo"]] = kinds.get(i["tipo"], 0) + 1
     detail = ", ".join(f"{k} {v}" for k, v in sorted(kinds.items())) or "cap"
-    print(f"{len(project.get('images', []))} imatges, {len(issues)} incidències ({detail}). "
+    print(f"{len(images)} imatges, {len(issues)} incidències ({detail}). "
           f"Informe: {html_p}")
     return 0
 
@@ -271,7 +319,9 @@ def build_parser() -> argparse.ArgumentParser:
     t = sub.add_parser("train", help="entrena el model YOLO26n-seg")
     t.add_argument("--data", help="data.yaml (per defecte <data>/dataset/data.yaml)")
     t.add_argument("--epochs", type=int, help="èpoques (per defecte les de config.yaml)")
-    t.add_argument("--onnx", action="store_true", help="exporta també a ONNX")
+    t.add_argument("--onnx", action="store_true",
+                   help="exporta també a ONNX. ATENCIÓ: l'ONNX de YOLO26 té una sortida que el "
+                        "botó Detectar (IA) de l'anotador NO sap llegir; no serveix per a l'anotador")
     t.set_defaults(func=cmd_train)
 
     pr = sub.add_parser("predict", help="compta bayes i mesura el diàmetre en fotos noves")
@@ -286,7 +336,10 @@ def build_parser() -> argparse.ArgumentParser:
     pl.add_argument("--images", required=True, help="carpeta amb les fotos")
     pl.add_argument("--model", help="model .pt (per defecte <data>/models/best.pt si existeix)")
     pl.add_argument("--no-qwen", action="store_true", help="no usis Qwen")
-    pl.add_argument("--out", help="JSON de sortida (per defecte <data>/prelabel/projecte_prelabel.json)")
+    pl.add_argument("--out", help="carpeta de sortida (per defecte <data>/prelabel); hi escriu "
+                                  "projecte_prelabel_01.json, _02.json, ...")
+    pl.add_argument("--per-file", type=int, default=30, metavar="N",
+                    help="imatges per cada JSON (per defecte 30; els fitxers grans no els obre l'anotador)")
     pl.set_defaults(func=cmd_prelabel)
 
     r = sub.add_parser("review", help="revisa les anotacions d'un projecte JSON")
@@ -303,6 +356,12 @@ def main(argv=None) -> int:
     from .config import load_config
 
     args = build_parser().parse_args(argv)
+    # An empty string (e.g. an empty VS Code prompt) means "not given".
+    for k in ("config", "project", "images", "model", "calib", "out", "data"):
+        if getattr(args, k, None) == "":
+            setattr(args, k, None)
+    if isinstance(getattr(args, "project", None), list):
+        args.project = [p for p in args.project if p]
     logging.basicConfig(level=logging.WARNING, format="%(message)s")
     try:
         if args.config:

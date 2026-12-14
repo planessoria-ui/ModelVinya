@@ -45,7 +45,14 @@ def _yolo_annotations(model, bgr, cfg):
 
 
 def prelabel_images(images: list[Path], cfg: dict, model_path: Path | None, qwen,
-                    sam=None, yolo_factory=None) -> tuple[dict, list[str]]:
+                    sam=None, yolo_factory=None, progress=None,
+                    per_file: int | None = None, on_chunk=None) -> tuple[dict, list[str]]:
+    """Pre-label images. A bad image is skipped with a warning.
+
+    progress(i, n, name) is called before each image. With on_chunk(project, k) and
+    per_file, finished images are handed over in groups of per_file (k = 1, 2, ...) and
+    not kept in memory (the returned project then has no images).
+    """
     warnings: list[str] = []
 
     def warn(msg: str) -> None:
@@ -65,12 +72,28 @@ def prelabel_images(images: list[Path], cfg: dict, model_path: Path | None, qwen
         model = yolo_factory(model_path)
 
     out = []
-    for path in images:
+    k = 0
+
+    def flush() -> None:
+        nonlocal k
+        if on_chunk and out:
+            k += 1
+            on_chunk(new_project(list(out)), k)
+            out.clear()
+
+    for n, path in enumerate(images, 1):
         path = Path(path)
-        img = open_image(path)
-        w, h = img.size
-        bgr = _bgr(img)
-        bayas, yolo_racimos = _yolo_annotations(model, bgr, cfg) if model else ([], [])
+        if progress:
+            progress(n, len(images), path.name)
+        try:
+            img = open_image(path)
+            w, h = img.size
+            bgr = _bgr(img)
+            bayas, yolo_racimos = _yolo_annotations(model, bgr, cfg) if model else ([], [])
+        except Exception as e:  # never abort the run for one image
+            warn(f"Avís: {path.name}: no s'ha pogut llegir/processar ({type(e).__name__}: {e}); "
+                 "s'omet")
+            continue
 
         racimos = yolo_racimos
         if use_qwen:
@@ -89,4 +112,9 @@ def prelabel_images(images: list[Path], cfg: dict, model_path: Path | None, qwen
         rec["bayas"] = bayas
         rec["racimos"] = racimos
         out.append(rec)
+        if on_chunk and per_file and len(out) >= per_file:
+            flush()
+    if on_chunk:
+        flush()
+        return new_project([]), warnings
     return new_project(out), warnings

@@ -125,3 +125,23 @@ def test_write_report(tmp_path):
 def test_write_report_empty(tmp_path):
     csv_p, html_p = write_report([], tmp_path)
     assert next(csv.reader(csv_p.open())) [0] == "nombre" and html_p.exists()
+
+
+def test_qwen_verify_crop_outside_image():
+    from PIL import Image
+    q = FakeQwen()
+    far = issue(0, cx=500.0)  # centre way beyond the 100 px image: crop would be inverted
+    out = qwen_verify([far, issue(1)], Image.new("RGB", (100, 100)), q, 5)
+    assert out[0]["es_baya"] is None and out[0]["motiu"] == "fora de la imatge"
+    assert q.calls == 1 and "es_baya" in out[1]
+
+
+def test_qwen_verify_unexpected_exception():
+    from PIL import Image
+
+    class Boom:
+        def is_berry(self, crop):
+            raise ValueError("kaput")
+
+    out = qwen_verify([issue(0)], Image.new("RGB", (100, 100)), Boom(), 5)
+    assert out[0]["es_baya"] is None and out[0]["motiu"] == "error"

@@ -166,3 +166,38 @@ def test_prelabel_falls_back_when_sam_fails(img_path, cfg):
         yolo_factory=_yolo_factory(_yolo_res()))
     assert len(warnings) == 1 and "IMG_01.jpg" in warnings[0]
     assert len(project["images"][0]["racimos"]) == 1
+
+
+def test_prelabel_skips_corrupt_image(tmp_path, img_path, cfg):
+    bad = tmp_path / "AAA_trencada.jpg"
+    bad.write_text("no sóc una imatge", encoding="utf-8")
+    seen = []
+    project, warnings = prelabel_images(
+        [bad, img_path], cfg, Path("m.pt"), None, yolo_factory=_yolo_factory(_yolo_res()),
+        progress=lambda i, n, name: seen.append((i, n, name)))
+    assert [i["nombre"] for i in project["images"]] == ["IMG_01.jpg"]
+    assert len(warnings) == 1 and "AAA_trencada.jpg" in warnings[0]
+    assert seen == [(1, 2, "AAA_trencada.jpg"), (2, 2, "IMG_01.jpg")]
+
+
+def test_prelabel_yolo_failure_skips_image(img_path, cfg):
+    class Boom:
+        def predict(self, *a, **k):
+            raise RuntimeError("kaput")
+
+    project, warnings = prelabel_images([img_path], cfg, Path("m.pt"), None,
+                                        yolo_factory=lambda p: Boom())
+    assert project["images"] == [] and "RuntimeError" in warnings[0]
+
+
+def test_prelabel_chunks(tmp_path, cfg):
+    paths = []
+    for n in range(5):
+        p = tmp_path / f"i{n}.jpg"
+        Image.new("RGB", (30, 30)).save(p)
+        paths.append(p)
+    got = []
+    project, _ = prelabel_images(paths, cfg, None, None, per_file=2,
+                                 on_chunk=lambda pr, k: got.append((k, [i["nombre"] for i in pr["images"]])))
+    assert got == [(1, ["i0.jpg", "i1.jpg"]), (2, ["i2.jpg", "i3.jpg"]), (3, ["i4.jpg"])]
+    assert project["images"] == []

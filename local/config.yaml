@@ -4,6 +4,7 @@ train:
   imgsz: 1024
   epochs: 150
   patience: 30
+  # workers: 4   # processos de càrrega de dades (per defecte: els d'ultralytics)
 predict:
   conf: 0.25
 review:
