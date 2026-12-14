@@ -94,6 +94,7 @@ window.MV = window.MV || {};
     img.racimos = snap.racimos || [];
     img.escalaLinea = snap.escalaLinea;
     img.escala_mm_px = snap.escala_mm_px;
+    state.selection = null;  // la selección anterior puede apuntar a otro elemento
   }
 
   MV.undo = function () {
