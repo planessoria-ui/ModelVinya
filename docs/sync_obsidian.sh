@@ -18,5 +18,6 @@ for f in docs/superpowers/specs/*.md docs/superpowers/plans/*.md; do
 done
 copy docs/informe/INFORME.md "informe/INFORME.md"
 copy docs/informe/ModelVinya_informe_oclusio.pdf "informe/ModelVinya_informe_oclusio.pdf"
+copy docs/informe/ModelVinya_cas_estudi.pdf "informe/ModelVinya_cas_estudi.pdf"
 for f in docs/informe/figures/*.png; do copy "$f" "informe/figures/$(basename "$f")"; done
 echo "Fet. A Obsidian: 'Open folder as vault' -> $DEST"

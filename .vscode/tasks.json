@@ -77,7 +77,7 @@
     {
       "label": "MV: generar informe PDF",
       "type": "shell",
-      "command": "uv run docs/informe/build_informe.py",
+      "command": "uv run docs/informe/build_informe.py && uv run docs/informe/build_presentacio.py",
       "options": {
         "cwd": "${workspaceFolder}"
       },
