@@ -1,3 +1,7 @@
+import warnings
+
+import pytest
+
 from mvlocal.occlusion import apply_occlusion, fit_occlusion, load_calibration_csv
 
 
@@ -33,3 +37,45 @@ def test_load_calibration_skips_empty(tmp_path):
     p.write_text("image,N_visible,N_total_real\na,10,15\nb,,20\nc,30,\nd,0,5\ne,8,0\nf,20,26\n",
                  encoding="utf-8")
     assert load_calibration_csv(p) == ([10.0, 20.0], [15.0, 26.0])
+
+
+def test_load_calibration_bom_first_column(tmp_path):
+    p = tmp_path / "c.csv"
+    p.write_bytes("N_visible,N_total_real\n10,15\n20,26\n".encode("utf-8-sig"))
+    assert load_calibration_csv(p) == ([10.0, 20.0], [15.0, 26.0])
+
+
+def test_load_calibration_semicolon_decimal_comma(tmp_path):
+    p = tmp_path / "c.csv"
+    p.write_text("image;N_visible;N_total_real\na;12,5;15\nb;20;26,5\n", encoding="utf-8")
+    assert load_calibration_csv(p) == ([12.5, 20.0], [15.0, 26.5])
+
+
+def test_load_calibration_missing_column_raises(tmp_path):
+    p = tmp_path / "c.csv"
+    p.write_text("image,N_visible\na,10\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="N_total_real"):
+        load_calibration_csv(p)
+
+
+def test_load_calibration_logs_skipped(tmp_path, caplog):
+    p = tmp_path / "c.csv"
+    p.write_text("N_visible,N_total_real\n10,15\n,20\n", encoding="utf-8")
+    with caplog.at_level("WARNING", logger="mvlocal.occlusion"):
+        load_calibration_csv(p)
+    assert "skipped 1" in caplog.text
+
+
+@pytest.mark.parametrize("nv,nt", [([], []), ([0, 0], [1, 2]), ([1, 2], [1])])
+def test_fit_degenerate_raises(nv, nt):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        with pytest.raises(ValueError):
+            fit_occlusion(nv, nt)
+
+
+def test_fit_identical_nv_skips_linear_without_warning():
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        m = fit_occlusion([10] * 6, [12, 13, 14, 15, 16, 17])
+    assert m["method"] == "factor"
