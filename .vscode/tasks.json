@@ -1,0 +1,98 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "MV: convert",
+      "type": "shell",
+      "command": "/home/paupl/projectes/yolo/bin/python -m mvlocal convert --project \"${input:mvProject}\" --images \"${input:mvImages}\"",
+      "options": {
+        "cwd": "${workspaceFolder}/local"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MV: train",
+      "type": "shell",
+      "command": "/home/paupl/projectes/yolo/bin/python -m mvlocal train --epochs ${input:mvEpochs}",
+      "options": {
+        "cwd": "${workspaceFolder}/local"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MV: predict",
+      "type": "shell",
+      "command": "/home/paupl/projectes/yolo/bin/python -m mvlocal predict --images \"${input:mvImages}\" --project \"${input:mvProject}\"",
+      "options": {
+        "cwd": "${workspaceFolder}/local"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MV: prelabel",
+      "type": "shell",
+      "command": "/home/paupl/projectes/yolo/bin/python -m mvlocal prelabel --images \"${input:mvImages}\"",
+      "options": {
+        "cwd": "${workspaceFolder}/local"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MV: review",
+      "type": "shell",
+      "command": "/home/paupl/projectes/yolo/bin/python -m mvlocal review --project \"${input:mvProject}\" --images \"${input:mvImages}\" --qwen",
+      "options": {
+        "cwd": "${workspaceFolder}/local"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MV: tests",
+      "type": "shell",
+      "command": "/home/paupl/projectes/yolo/bin/python -m pytest -q",
+      "options": {
+        "cwd": "${workspaceFolder}/local"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MV: tests JS",
+      "type": "shell",
+      "command": "uvx --from nodejs-wheel node --test test/racimos.test.js",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MV: servidor anotador",
+      "type": "shell",
+      "command": "python3 -m http.server 8000",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "isBackground": true
+    }
+  ],
+  "inputs": [
+    {
+      "id": "mvProject",
+      "type": "promptString",
+      "description": "Fitxer JSON de l'anotador",
+      "default": "data/projecte.json"
+    },
+    {
+      "id": "mvImages",
+      "type": "promptString",
+      "description": "Carpeta amb les fotos",
+      "default": "data/fotos"
+    },
+    {
+      "id": "mvEpochs",
+      "type": "promptString",
+      "description": "Nombre d'èpoques",
+      "default": "150"
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # 🍇 Guia per escalar ModelVinya (anotació + entrenament)
 
+> Alternativa local a Colab (entrenar, predir i pre-etiquetar amb la teva GPU des de VS Code): vegeu [`../local/README.md`](../local/README.md).
+
 Basat en el consens de la literatura de detecció de raïm amb IA: per **escalar**, entrena amb
 **imatges senceres** i **totes les baies i racims visibles**, amb molta **diversitat**. Anotar
 un sol racim aïllat i repetir-ho **no escala** (dona un model estret).

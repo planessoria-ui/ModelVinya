@@ -28,6 +28,8 @@ aplicación **web estática**: no necesita instalación, ni servidor, ni conexi�
 | **4. Entrenar** | [`train_yolo.ipynb`](auto_labeling/train_yolo.ipynb) | Entrena YOLOv11 (2 clases: `baya`, `racimo`) con uno o varios `.zip`. Exporta `best.pt` y `best.onnx`. |
 | **5. Predecir** | [`predict.ipynb`](auto_labeling/predict.ipynb) · o el botón **🔍 Detectar (IA)** del anotador (ONNX en el navegador) | Cuenta bayas/racimos en fotos nuevas y estima el total con el **factor de oclusión** (calibrado desde el CSV). |
 
+💻 **Alternativa local (sin Colab)**: todo el flujo (convertir, entrenar YOLO26n-seg, predecir, pre-etiquetar con Qwen y revisar) se ejecuta desde VS Code en tu GPU; ver [`local/README.md`](local/README.md).
+
 📖 Para escalar bien (protocolo de anotación + estrategia en 2 etapas): **[`auto_labeling/GUIA_ESCALAT.md`](auto_labeling/GUIA_ESCALAT.md)**.
 
 ## ¿Qué hace?
