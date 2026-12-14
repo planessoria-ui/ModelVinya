@@ -2,6 +2,7 @@
 import base64
 import io
 import json
+import math
 
 import requests
 from PIL import Image
@@ -50,8 +51,9 @@ def parse_boxes(text, w, h, coord_mode):
         out = []
         for it in items:
             x0, y0, x1, y1 = (float(v) for v in it["bbox"])
-            out.append((x0 * sx, y0 * sy, x1 * sx, y1 * sy))
-    except (ValueError, KeyError, TypeError) as e:
+            if all(math.isfinite(v) for v in (x0, y0, x1, y1)):
+                out.append((x0 * sx, y0 * sy, x1 * sx, y1 * sy))
+    except (ValueError, KeyError, TypeError, OverflowError) as e:
         raise QwenError(f"invalid cluster response: {e}") from e
     boxes = []
     for x0, y0, x1, y1 in out:

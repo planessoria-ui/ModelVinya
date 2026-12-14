@@ -146,3 +146,23 @@ def test_prelabel_output_loads_in_annotator_format(img_path, cfg, tmp_path):
     img = load_project(out)["images"][0]
     for k in ("racimos", "racimo", "bayas", "ficha", "verdad"):
         assert k in img
+
+
+def test_prelabel_falls_back_on_unexpected_qwen_error(img_path, cfg):
+    project, warnings = prelabel_images(
+        [img_path], cfg, Path("m.pt"), FakeQwen(error=RuntimeError("kaput")), sam=FakeSam(),
+        yolo_factory=_yolo_factory(_yolo_res()))
+    assert len(warnings) == 1 and "IMG_01.jpg" in warnings[0] and "RuntimeError" in warnings[0]
+    assert len(project["images"][0]["racimos"]) == 1
+
+
+def test_prelabel_falls_back_when_sam_fails(img_path, cfg):
+    class BadSam:
+        def __call__(self, *a, **k):
+            raise RuntimeError("CUDA out of memory")
+
+    project, warnings = prelabel_images(
+        [img_path], cfg, Path("m.pt"), FakeQwen(boxes=[(10, 10, 190, 90)]), sam=BadSam(),
+        yolo_factory=_yolo_factory(_yolo_res()))
+    assert len(warnings) == 1 and "IMG_01.jpg" in warnings[0]
+    assert len(project["images"][0]["racimos"]) == 1

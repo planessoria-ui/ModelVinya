@@ -76,13 +76,14 @@ def prelabel_images(images: list[Path], cfg: dict, model_path: Path | None, qwen
         if use_qwen:
             try:
                 boxes = qwen.detect_clusters(img)
-            except QwenError as e:
-                warn(f"{path.name}: Qwen failed ({e}); using YOLO clusters")
-            else:
                 if boxes and sam is None:
                     from ultralytics import SAM
                     sam = SAM(cfg["sam"]["model"])
                 racimos = boxes_to_polygons(sam, img, boxes)
+            except Exception as e:  # never abort the run for one image
+                racimos = yolo_racimos
+                warn(f"{path.name}: Qwen/SAM failed ({type(e).__name__}: {e}); "
+                     "using YOLO clusters")
 
         rec = new_image(path.name, w, h, image_to_data_url(img))
         rec["bayas"] = bayas

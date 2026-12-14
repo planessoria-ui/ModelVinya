@@ -157,3 +157,12 @@ def test_detect_real():
         assert len(b) == 4
         x0, y0, x1, y1 = b
         assert 0 <= x0 < x1 <= 800 and 0 <= y0 < y1 <= 600
+
+
+def test_parse_boxes_overflow_is_qwen_error():
+    with pytest.raises(QwenError):
+        parse_boxes('{"racimos":[{"bbox":[1' + "0" * 400 + ",0,10,10]}]}", 100, 100, "pixels")
+
+
+def test_parse_boxes_drops_nan():
+    assert parse_boxes('{"racimos":[{"bbox":[NaN,0,50,50]}]}', 100, 100, "pixels") == []
