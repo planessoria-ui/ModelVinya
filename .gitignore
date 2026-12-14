@@ -1,0 +1,7 @@
+# Demo TALPO: model, fotos, vídeos i resultats no es pugen
+demo/models/*.pt
+demo/models/*.onnx
+demo/data/*/*
+!demo/data/*/.gitkeep
+demo/resultats/
+__pycache__/

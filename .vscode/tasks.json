@@ -1,0 +1,30 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Demo: fotos (recompte + oclusió)",
+      "type": "shell",
+      "command": "python demo_talpo.py --images data/fotos --fo ${input:fo}",
+      "options": { "cwd": "${workspaceFolder}/demo" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Demo: vídeo amb BoT-SORT",
+      "type": "shell",
+      "command": "python demo_talpo.py --video ${input:video}",
+      "options": { "cwd": "${workspaceFolder}/demo" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Demo: vídeo amb ByteTrack",
+      "type": "shell",
+      "command": "python demo_talpo.py --video ${input:video} --tracker bytetrack.yaml",
+      "options": { "cwd": "${workspaceFolder}/demo" },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    { "id": "fo", "type": "promptString", "description": "Factor d'oclusió (FO)", "default": "1.35" },
+    { "id": "video", "type": "promptString", "description": "Vídeo dins de demo/", "default": "data/video/raim.mp4" }
+  ]
+}
