@@ -73,6 +73,24 @@
       },
       "problemMatcher": [],
       "isBackground": true
+    },
+    {
+      "label": "MV: generar informe PDF",
+      "type": "shell",
+      "command": "uv run docs/informe/build_informe.py",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MV: copiar docs a Obsidian",
+      "type": "shell",
+      "command": "bash docs/sync_obsidian.sh",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
     }
   ],
   "inputs": [
