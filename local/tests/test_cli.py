@@ -76,3 +76,36 @@ def test_predict_bad_calib(tmp_path, capsys):
                  "--model", str(model), "--calib", str(calib)])
     assert code == 1
     assert "missing column" in capsys.readouterr().err
+
+
+def _no_traceback(capsys, name):
+    err = capsys.readouterr().err
+    assert name in err and "Traceback" not in err
+
+
+@pytest.mark.parametrize("cmd", ["convert", "review"])
+def test_invalid_project_json(cmd, tmp_path, capsys):
+    bad = tmp_path / "dolent.json"
+    bad.write_text("{no json", encoding="utf-8")
+    code = main(["--config", _cfg(tmp_path), cmd, "--project", str(bad)])
+    assert code == 1
+    _no_traceback(capsys, "dolent.json")
+
+
+def test_invalid_config_yaml(tmp_path, capsys):
+    bad = tmp_path / "cfg_dolent.yaml"
+    bad.write_text("a: [unclosed\n", encoding="utf-8")
+    code = main(["--config", str(bad), "convert", "--project", "x.json"])
+    assert code == 1
+    _no_traceback(capsys, "cfg_dolent.yaml")
+
+
+@pytest.mark.slow
+def test_predict_corrupt_image(tmp_path, capsys, smoke_model):
+    imgs = tmp_path / "imgs"
+    imgs.mkdir()
+    (imgs / "trencada.jpg").write_text("no sóc una imatge", encoding="utf-8")
+    code = main(["--config", _cfg(tmp_path), "predict", "--images", str(imgs),
+                 "--model", str(smoke_model)])
+    assert code == 1
+    _no_traceback(capsys, "trencada.jpg")

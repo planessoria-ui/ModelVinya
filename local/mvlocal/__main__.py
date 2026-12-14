@@ -7,6 +7,9 @@ import sys
 import time
 from pathlib import Path
 
+import yaml
+from PIL import UnidentifiedImageError
+
 IMAGE_EXTS = {".jpg", ".jpeg", ".png"}
 
 
@@ -22,6 +25,18 @@ def _need_file(path: Path, what: str = "fitxer") -> Path:
     path = Path(path)
     if not path.is_file():
         raise UserError(f"No s'ha trobat el {what}: {path}")
+    return path
+
+
+def _need_json(path: Path, what: str = "projecte") -> Path:
+    import json
+    path = _need_file(path, what)
+    try:
+        json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        raise UserError(f"El fitxer no és un JSON vàlid: {path}")
+    except (OSError, UnicodeDecodeError) as e:
+        raise UserError(f"No es pot llegir el fitxer {path}: {e}")
     return path
 
 
@@ -61,7 +76,7 @@ def _make_qwen(cfg):
 def cmd_convert(args, cfg) -> int:
     from .convert import build_dataset
 
-    projects = [_need_file(p, "projecte") for p in args.project]
+    projects = [_need_json(p) for p in args.project]
     out = Path(args.out) if args.out else _data_dir(cfg) / "dataset"
     c = cfg["convert"]
     try:
@@ -112,7 +127,7 @@ def cmd_predict(args, cfg) -> int:
     if model is None or not model.is_file():
         model = model or _data_dir(cfg) / "models" / "best.pt"
         raise UserError(f"No s'ha trobat el model: {model}")
-    scales = _scales_from_project(_need_file(args.project, "projecte")) if args.project else None
+    scales = _scales_from_project(_need_json(args.project)) if args.project else None
     occ = None
     if args.calib:
         try:
@@ -146,7 +161,7 @@ def cmd_prelabel(args, cfg) -> int:
                   "es continua sense Qwen (clústers del model YOLO).")
             qwen = None
     project, warnings = prelabel_images(images, cfg, model, qwen)
-    out = Path(args.out) if args.out else _data_dir(cfg) / "prelabel" / "prelabel.json"
+    out = Path(args.out) if args.out else _data_dir(cfg) / "prelabel" / "projecte_prelabel.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     save_project(project, out)
     n_b = sum(len(i["bayas"]) for i in project["images"])
@@ -176,7 +191,7 @@ def cmd_review(args, cfg) -> int:
     from .project import data_url_to_image, load_project, open_image
     from .review import check_rules, compare_with_model, qwen_verify, write_report
 
-    proj_path = _need_file(args.project, "projecte")
+    proj_path = _need_json(args.project)
     project = load_project(proj_path)
     model_path = _default_model(cfg, args.model)
     if model_path is not None and not model_path.is_file():
@@ -271,7 +286,7 @@ def build_parser() -> argparse.ArgumentParser:
     pl.add_argument("--images", required=True, help="carpeta amb les fotos")
     pl.add_argument("--model", help="model .pt (per defecte <data>/models/best.pt si existeix)")
     pl.add_argument("--no-qwen", action="store_true", help="no usis Qwen")
-    pl.add_argument("--out", help="JSON de sortida (per defecte <data>/prelabel/prelabel.json)")
+    pl.add_argument("--out", help="JSON de sortida (per defecte <data>/prelabel/projecte_prelabel.json)")
     pl.set_defaults(func=cmd_prelabel)
 
     r = sub.add_parser("review", help="revisa les anotacions d'un projecte JSON")
@@ -300,6 +315,15 @@ def main(argv=None) -> int:
         return code
     except UserError as e:
         _err(str(e))
+        return 1
+    except yaml.YAMLError:
+        _err(f"El fitxer no és un YAML vàlid: {getattr(args, 'data', None) or args.config or 'config.yaml'}")
+        return 1
+    except UnidentifiedImageError as e:
+        _err(f"Imatge corrupta o no reconeguda: {e}")
+        return 1
+    except OSError as e:
+        _err(f"No es pot llegir un fitxer: {e}")
         return 1
 
 

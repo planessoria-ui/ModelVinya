@@ -26,7 +26,7 @@ Tot el que es genera va a `local/data/`, que no es puja a git.
 | 1 | **MV: convert** | Converteix el JSON de l'anotador en un dataset YOLO (80 % entrenament, 20 % validació). Si el JSON no porta les imatges incrustades, indica la carpeta de fotos. | `data/dataset/` (i `data.yaml`) |
 | 2 | **MV: train** | Entrena el model (per defecte 150 èpoques; pots posar-ne menys per provar). | `data/models/best.pt` (registre a `data/runs/`) |
 | 3 | **MV: predict** | Compta baies i raïms de fotos noves, mesura el diàmetre (mm, si hi ha escala al JSON) i estima el total corregit per oclusió (des del terminal, amb `--calib fitxer.csv`). | `data/predictions/prediccions.csv` i `data/predictions/overlays/` |
-| 4 | **MV: prelabel** | Qwen troba els raïms, SAM n'afina el contorn i el model marca les baies. Genera un JSON per obrir a l'anotador i corregir. | `data/prelabel/prelabel.json` |
+| 4 | **MV: prelabel** | Qwen troba els raïms, SAM n'afina el contorn i el model marca les baies. Genera un JSON per obrir a l'anotador i corregir. | `data/prelabel/projecte_prelabel.json` |
 | 5 | **MV: review** | Busca errors a les anotacions (baies fora del raïm, duplicades, mides estranyes, diferències amb el model) i les verifica amb Qwen. | `data/review/report.html` i `report.csv` |
 
 També hi ha `MV: tests` (proves de Python), `MV: tests JS` (proves de l'anotador) i
@@ -54,7 +54,7 @@ Qwen dóna les caixes dels raïms en un sistema de coordenades que pot variar se
 Per comprovar-ho:
 
 1. Executa **MV: prelabel** sobre 2 fotos de camp reals.
-2. Obre `data/prelabel/prelabel.json` a l'anotador.
+2. Obre `data/prelabel/projecte_prelabel.json` a l'anotador.
 3. Mira si els contorns dels raïms coincideixen amb els raïms de la foto.
 4. Si surten desplaçats o amb una mida equivocada, edita `local/config.yaml` i canvia
    `coord_mode: norm1000` per:
