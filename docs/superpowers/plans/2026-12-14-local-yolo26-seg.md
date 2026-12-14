@@ -79,7 +79,7 @@
   - `bbox(r) -> {x0,y0,x1,y1}`
 
 - [ ] **Step 1: Write failing tests** (`node:test` + `node:assert`): `normalize({racimo:R})` deep-equals `[R]`; `normalize({racimo:null})` → `[]`; `normalize({racimos:[A,B]})` → `[A,B]`; `pointInAny(5,5,[square0..10])` true, `(15,5)` false, with a 2-point racimo only → false; `totalArea([sq10, sq20])` = 500; `bbox` of a triangle.
-- [ ] **Step 2: Run** `uvx --from nodejs-wheel node --test test/` → FAIL (module missing).
+- [ ] **Step 2: Run** `uvx --from nodejs-wheel node --test test/racimos.test.js` → FAIL (module missing).
 - [ ] **Step 3: Implement** `js/racimos.js` as an IIFE: `const api = {...}; if (typeof module !== 'undefined') module.exports = api; else { window.MV = window.MV || {}; MV.racimos = api; }`.
 - [ ] **Step 4: Run** same → PASS.
 - [ ] **Step 5: Commit** `"anotador: helpers purs per a diversos racims"`.
@@ -100,7 +100,7 @@
 - [ ] **Step 5: app.js** — "✂ Fuera del racimo" keeps bayas where `MV.racimos.pointInAny(b.cx,b.cy,im.racimos)`; error toast if `valid(im.racimos)` is empty; delete local `pointInPolygon`.
 - [ ] **Step 6: metrics.js** — `A_racimo_px = MV.racimos.totalArea(img.racimos)`; rest unchanged.
 - [ ] **Step 7: infer.js** — every class-1 detection becomes a closed rectangle pushed to `im.racimos` (instead of only the best one).
-- [ ] **Step 8: Static check** — `grep -n "\.racimo\b" js/*.js` returns only the `serializeProject` back-compat line and `normalize`; `uvx --from nodejs-wheel node --check` on each modified file exits 0; `node --test test/` still PASS.
+- [ ] **Step 8: Static check** — `grep -n "\.racimo\b" js/*.js` returns only the `serializeProject` back-compat line and `normalize`; `uvx --from nodejs-wheel node --check` on each modified file exits 0; `node --test test/racimos.test.js` still PASS.
 - [ ] **Step 9: Manual browser check (user)** — `python3 -m http.server 8000` in repo root, open `http://localhost:8000`: draw 2 racimos on one photo; drag a vertex of the second; Delete a vertex; Ctrl+Z; "✂ Fuera del racimo" keeps berries in both; save/open project keeps both; open an old JSON with `racimo` → 1 racimo shown; YOLO export `.txt` has 2 class-1 lines. Record result in commit message.
 - [ ] **Step 10: Commit** `"anotador: diversos racims per foto (compatible amb projectes antics)"`.
 
@@ -280,5 +280,5 @@
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement** `__main__.py` (argparse). **Step 4: Run** → PASS.
 - [ ] **Step 5: End-to-end on real data (manual, with user's JSON).** First calibrate `qwen.coord_mode`: run `prelabel` on 2 real field photos, open the JSON in the annotator; if cluster boxes are shifted/scaled, set `qwen.coord_mode: pixels`. Then: `convert` → `train --epochs 5` → `predict` → `prelabel` (Ollama running, training finished) → open JSON in annotator → `review --qwen`; record counts/timings in `local/README.md` "Proves" section.
 - [ ] **Step 6: Write `local/README.md`** (Catalan): install line, the 5 tasks in order, where outputs land, VRAM note (Qwen and training not at once), how to calibrate `coord_mode`.
-- [ ] **Step 7: Full test run** `pytest -q` and `node --test test/` → all PASS.
+- [ ] **Step 7: Full test run** `pytest -q` and `node --test test/racimos.test.js` → all PASS.
 - [ ] **Step 8: Commit** `"mvlocal: CLI, tasques de VS Code i documentació"`.
