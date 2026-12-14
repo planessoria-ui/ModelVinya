@@ -1,0 +1,20 @@
+# Overrides for mvlocal defaults (see mvlocal/config.py). Only list what you change.
+train:
+  model: yolo26n-seg.pt
+  imgsz: 1024
+  epochs: 150
+  patience: 30
+predict:
+  conf: 0.25
+review:
+  dup_overlap: 0.6
+  radius_sigma: 3
+  count_tol: 0.15
+  conf_high: 0.6
+  qwen_max_crops: 30
+qwen:
+  host: http://localhost:11434
+  model: qwen3.5:4b
+  coord_mode: norm1000
+sam:
+  model: sam2.1_b.pt
