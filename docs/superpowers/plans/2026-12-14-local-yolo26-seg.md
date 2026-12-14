@@ -6,7 +6,7 @@
 
 **Architecture:** A small Python package `local/mvlocal/` with one module per step and a CLI (`python -m mvlocal <cmd>`), launched from VS Code tasks using the existing venv. Pure logic (geometry, parsing, rules) is unit-tested; ultralytics/Ollama calls sit behind thin functions. The web annotator gains a `racimos` array via a small pure helper file `js/racimos.js`.
 
-**Tech Stack:** Python 3.12, ultralytics 8.4.234 (YOLO26n-seg, SAM 2.1), OpenCV, NumPy, Pillow, requests, PyYAML, pytest; Ollama HTTP API (`qwen3.5:4b`); vanilla JS (no build) tested with `node --test` via `uvx --from nodejs-wheel-binaries`.
+**Tech Stack:** Python 3.12, ultralytics 8.4.234 (YOLO26n-seg, SAM 2.1), OpenCV, NumPy, Pillow, requests, PyYAML, pytest; Ollama HTTP API (`qwen3.5:4b`); vanilla JS (no build) tested with `node --test` via `uvx --from nodejs-wheel`.
 
 **Spec:** `docs/superpowers/specs/2026-12-14-local-yolo26-seg-design.md` (the optional demo notebook in spec §5.1 is left out: YAGNI until the CLI is in use)
 
@@ -79,7 +79,7 @@
   - `bbox(r) -> {x0,y0,x1,y1}`
 
 - [ ] **Step 1: Write failing tests** (`node:test` + `node:assert`): `normalize({racimo:R})` deep-equals `[R]`; `normalize({racimo:null})` → `[]`; `normalize({racimos:[A,B]})` → `[A,B]`; `pointInAny(5,5,[square0..10])` true, `(15,5)` false, with a 2-point racimo only → false; `totalArea([sq10, sq20])` = 500; `bbox` of a triangle.
-- [ ] **Step 2: Run** `uvx --from nodejs-wheel-binaries node --test test/` → FAIL (module missing).
+- [ ] **Step 2: Run** `uvx --from nodejs-wheel node --test test/` → FAIL (module missing).
 - [ ] **Step 3: Implement** `js/racimos.js` as an IIFE: `const api = {...}; if (typeof module !== 'undefined') module.exports = api; else { window.MV = window.MV || {}; MV.racimos = api; }`.
 - [ ] **Step 4: Run** same → PASS.
 - [ ] **Step 5: Commit** `"anotador: helpers purs per a diversos racims"`.
@@ -100,7 +100,7 @@
 - [ ] **Step 5: app.js** — "✂ Fuera del racimo" keeps bayas where `MV.racimos.pointInAny(b.cx,b.cy,im.racimos)`; error toast if `valid(im.racimos)` is empty; delete local `pointInPolygon`.
 - [ ] **Step 6: metrics.js** — `A_racimo_px = MV.racimos.totalArea(img.racimos)`; rest unchanged.
 - [ ] **Step 7: infer.js** — every class-1 detection becomes a closed rectangle pushed to `im.racimos` (instead of only the best one).
-- [ ] **Step 8: Static check** — `grep -n "\.racimo\b" js/*.js` returns only the `serializeProject` back-compat line and `normalize`; `uvx --from nodejs-wheel-binaries node --check` on each modified file exits 0; `node --test test/` still PASS.
+- [ ] **Step 8: Static check** — `grep -n "\.racimo\b" js/*.js` returns only the `serializeProject` back-compat line and `normalize`; `uvx --from nodejs-wheel node --check` on each modified file exits 0; `node --test test/` still PASS.
 - [ ] **Step 9: Manual browser check (user)** — `python3 -m http.server 8000` in repo root, open `http://localhost:8000`: draw 2 racimos on one photo; drag a vertex of the second; Delete a vertex; Ctrl+Z; "✂ Fuera del racimo" keeps berries in both; save/open project keeps both; open an old JSON with `racimo` → 1 racimo shown; YOLO export `.txt` has 2 class-1 lines. Record result in commit message.
 - [ ] **Step 10: Commit** `"anotador: diversos racims per foto (compatible amb projectes antics)"`.
 
@@ -112,7 +112,7 @@
 **Interfaces:**
 - Consumes: `load_project`, `get_racimos`, `open_image`, `data_url_to_image`, `load_config` (Task 1).
 - Produces:
-  - `circle_to_polygon(cx: float, cy: float, r: float, n: int = 24) -> list[tuple[float, float]]`
+  - `circle_to_polygon(cx: float, cy: float, r: float, n: int = 24) -> list[tuple[float, float]]` — first vertex at angle 0, i.e. `(cx + r, cy)`, counter-clockwise in image coordinates.
   - `seg_line(cls: int, pts: list, w: int, h: int) -> str` — `"cls x1 y1 x2 y2 ..."`, normalized, clamped to [0,1], 6 decimals.
   - `image_labels(img: dict, real_w: int, real_h: int, n_vertices: int = 24) -> list[str]` — rescales by `real_w/img["w"]`, `real_h/img["h"]` when different (logs warning); racimos with <3 points skipped.
   - `build_dataset(projects: list[Path], out: Path, images_dir: Path | None = None, val_frac: float = 0.2, seed: int = 0) -> dict` → `{"train": int, "val": int, "skipped": list[str]}`; writes `out/images/{train,val}`, `out/labels/{train,val}`, `out/data.yaml` (`path: <abs out>`, `train: images/train`, `val: images/val`, `nc: 2`, `names: [baya, racimo]`). Split by image, ≥1 val image when ≥2 images. Duplicate stems across projects get `_1`, `_2` suffixes. Images with no bayas and no valid racimos are skipped.
@@ -205,12 +205,11 @@
   - `test_parse_boxes_drops_tiny`: `[10,10,10,10]` → `[]`.
   - `test_parse_boxes_invalid_json` and `test_parse_boxes_missing_key` → `QwenError`.
   - `test_detect_retries_then_raises(monkeypatch)`: patched `requests.post` returning invalid JSON twice → `QwenError`, called exactly 2 times.
-  - `test_detect_real(...)` marked `ollama`, skipped unless `QwenClient(...).available()`: synthetic image with one big green blob → returns ≥0 boxes without exception.
+  - `test_detect_real(...)` marked `ollama`, skipped unless `QwenClient(...).available()`: synthetic image with one big green blob → returns a list whose items are 4-tuples with `0 ≤ x0 < x1 ≤ w` and `0 ≤ y0 < y1 ≤ h`.
 - [ ] **Step 2: Run** → FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** `pytest tests/test_qwen.py -q` → PASS; then `pytest -m ollama tests/test_qwen.py -q`.
-- [ ] **Step 5: Calibrate coord_mode (manual)** — run `python -m mvlocal prelabel` (after Task 8) on 2 real field photos and open the JSON in the annotator; if boxes are shifted/scaled, set `qwen.coord_mode: pixels` in `config.yaml`. Note the result in the commit.
-- [ ] **Step 6: Commit** `"mvlocal: client Qwen (Ollama) amb validació i reintent"`.
+- [ ] **Step 5: Commit** `"mvlocal: client Qwen (Ollama) amb validació i reintent"`.
 
 ### Task 8: `prelabel`
 
@@ -279,7 +278,7 @@
 
 - [ ] **Step 1: Write failing tests** `test_cli.py`: `--help` of each subcommand exits 0; `predict --images missing_dir` exits 1 with message containing `"No s'ha trobat"`.
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement** `__main__.py` (argparse). **Step 4: Run** → PASS.
-- [ ] **Step 5: End-to-end on real data (manual, with user's JSON):** `convert` → `train --epochs 5` → `predict` → `prelabel` (Ollama running, training finished) → open JSON in annotator → `review --qwen`; record counts/timings in `local/README.md` "Proves" section.
+- [ ] **Step 5: End-to-end on real data (manual, with user's JSON).** First calibrate `qwen.coord_mode`: run `prelabel` on 2 real field photos, open the JSON in the annotator; if cluster boxes are shifted/scaled, set `qwen.coord_mode: pixels`. Then: `convert` → `train --epochs 5` → `predict` → `prelabel` (Ollama running, training finished) → open JSON in annotator → `review --qwen`; record counts/timings in `local/README.md` "Proves" section.
 - [ ] **Step 6: Write `local/README.md`** (Catalan): install line, the 5 tasks in order, where outputs land, VRAM note (Qwen and training not at once), how to calibrate `coord_mode`.
 - [ ] **Step 7: Full test run** `pytest -q` and `node --test test/` → all PASS.
 - [ ] **Step 8: Commit** `"mvlocal: CLI, tasques de VS Code i documentació"`.
