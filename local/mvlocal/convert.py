@@ -69,10 +69,17 @@ def _index_images(images_dir: Path | None) -> dict[str, Path]:
 def build_dataset(projects: list[Path], out: Path, images_dir: Path | None = None,
                   val_frac: float = 0.2, seed: int = 0, n_vertices: int = 24) -> dict:
     out = Path(out)
+    managed = [out / sub / split for sub in ("images", "labels") for split in ("train", "val")]
+    if images_dir:
+        src = Path(images_dir).resolve()
+        for d in managed:
+            d = d.resolve()
+            if src == d or d in src.parents:
+                raise ValueError(f"images_dir {images_dir} is inside output dir {d}")
     index = _index_images(images_dir)
     skipped: list[str] = []
     items: list[tuple[str, bytes, list[str]]] = []  # (stem, jpeg bytes, label lines)
-    used: dict[str, int] = {}
+    used: set[str] = set()
 
     for proj_path in projects:
         for img in load_project(proj_path).get("images", []):
@@ -92,20 +99,22 @@ def build_dataset(projects: list[Path], out: Path, images_dir: Path | None = Non
                 skipped.append(nombre)
                 continue
             stem = _stem(nombre) or "img"
-            k = used.get(stem, 0)
-            used[stem] = k + 1
+            name, k = stem, 0
+            while name.lower() in used:
+                k += 1
+                name = f"{stem}_{k}"
+            used.add(name.lower())
             buf = io.BytesIO()
             pil.save(buf, format="JPEG", quality=95)
-            items.append((stem if k == 0 else f"{stem}_{k}", buf.getvalue(), lines))
+            items.append((name, buf.getvalue(), lines))
 
     random.Random(seed).shuffle(items)
     n_val = max(1, round(len(items) * val_frac)) if len(items) >= 2 else 0
     n_val = min(n_val, len(items) - 1) if len(items) >= 2 else 0
 
-    for sub in ("images", "labels"):
-        shutil.rmtree(out / sub, ignore_errors=True)
-        for split in ("train", "val"):
-            (out / sub / split).mkdir(parents=True)
+    for d in managed:
+        shutil.rmtree(d, ignore_errors=True)
+        d.mkdir(parents=True)
     for i, (stem, data, lines) in enumerate(items):
         split = "val" if i < n_val else "train"
         (out / "images" / split / f"{stem}.jpg").write_bytes(data)

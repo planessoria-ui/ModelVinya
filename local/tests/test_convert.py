@@ -1,3 +1,4 @@
+import pytest
 import math
 
 from PIL import Image
@@ -110,3 +111,39 @@ def test_build_dataset_skips_unannotated_and_dedups_stems(tmp_path):
     assert res["skipped"] == ["e.jpg"]
     names = sorted(f.stem for d in ("train", "val") for f in (out / "images" / d).glob("*.jpg"))
     assert names == ["same", "same_1"]
+
+
+def test_build_dataset_preserves_unrelated_and_clears_stale(tmp_path):
+    out = tmp_path / "ds"
+    (out / "images" / "originals").mkdir(parents=True)
+    keep = out / "images" / "originals" / "x.jpg"
+    keep.write_bytes(b"x")
+    p = _save(tmp_path, [_du_img(f"i{i}.jpg", (i * 50, 0, 0)) for i in range(3)])
+    build_dataset([p], out)
+    p2 = _save(tmp_path, [_du_img("only.jpg", (5, 5, 5))], "q.json")
+    res = build_dataset([p2], out)
+    assert keep.read_bytes() == b"x"
+    files = [f.stem for d in ("train", "val") for f in (out / "images" / d).glob("*.jpg")]
+    assert files == ["only"] and res["train"] + res["val"] == 1
+
+
+def test_build_dataset_rejects_images_dir_inside_out(tmp_path):
+    out = tmp_path / "ds"
+    src = out / "images" / "train"
+    src.mkdir(parents=True)
+    Image.new("RGB", (10, 10)).save(src / "a.jpg")
+    img = new_image("a.jpg", 10, 10, None)
+    img["bayas"] = [{"cx": 5, "cy": 5, "r": 2}]
+    p = _save(tmp_path, [img])
+    with pytest.raises(ValueError):
+        build_dataset([p], out, images_dir=src)
+    assert (src / "a.jpg").exists()
+
+
+@pytest.mark.parametrize("names", [["a.jpg", "a.png", "a_1.jpg"], ["IMG_01.jpg", "img_01.png"]])
+def test_build_dataset_unique_names(tmp_path, names):
+    p = _save(tmp_path, [_du_img(n, (i * 40, 0, 0)) for i, n in enumerate(names)])
+    out = tmp_path / "ds"
+    res = build_dataset([p], out)
+    files = [f.name.lower() for d in ("train", "val") for f in (out / "images" / d).glob("*.jpg")]
+    assert len(files) == len(set(files)) == len(names) == res["train"] + res["val"]
