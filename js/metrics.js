@@ -53,9 +53,9 @@ window.MV = window.MV || {};
       }
     }
 
-    // A_racimo (polígono)
-    if (img.racimo && img.racimo.puntos && img.racimo.puntos.length >= 3) {
-      r.A_racimo_px = polygonArea(img.racimo.puntos);
+    // A_racimo (suma de los polígonos)
+    if (MV.racimos.valid(img.racimos).length > 0) {
+      r.A_racimo_px = MV.racimos.totalArea(img.racimos);
       if (s) r.A_racimo_mm2 = r.A_racimo_px * s * s;
 
       // D_visible = N_visible / A_racimo  (usamos px² para densidad estable)

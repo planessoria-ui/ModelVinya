@@ -111,12 +111,11 @@ window.MV = window.MV || {};
         else rac.push(d);
       }
       im.bayas = im.bayas.concat(bayas);
-      if (rac.length) {
-        rac.sort(function (a, b) { return b.score - a.score; });
-        const g = rac[0];
+      // cada detección de clase 1 pasa a ser un racimo (rectángulo cerrado)
+      rac.forEach(function (g) {
         const x0 = g.x - g.w / 2, y0 = g.y - g.h / 2, x1 = g.x + g.w / 2, y1 = g.y + g.h / 2;
-        im.racimo = { puntos: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], closed: true };
-      }
+        im.racimos.push({ puntos: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], closed: true });
+      });
       MV.autosave && MV.autosave();
       MV.ui && MV.ui.refreshAll && MV.ui.refreshAll();
       MV.ui && MV.ui.renderImageList && MV.ui.renderImageList();

@@ -115,18 +115,21 @@ window.MV = window.MV || {};
     }
 
     if (tool === 'racimo') {
-      if (!img.racimo || img.racimo.closed) {
+      const last = img.racimos[img.racimos.length - 1];
+      if (!last || last.closed) {
+        // empezar un racimo nuevo
         MV.pushHistory();
-        img.racimo = { puntos: [[ip.x, ip.y]], closed: false };
+        img.racimos.push({ puntos: [[ip.x, ip.y]], closed: false });
       } else {
         // si clicamos cerca del primer punto, cerrar
-        const first = img.racimo.puntos[0];
-        if (img.racimo.puntos.length >= 3 && hitHandleScreen(sx, sy, first[0], first[1])) {
-          img.racimo.closed = true;
+        const first = last.puntos[0];
+        if (last.puntos.length >= 3 && hitHandleScreen(sx, sy, first[0], first[1])) {
+          MV.pushHistory();
+          last.closed = true;
           MV.autosave();
         } else {
           MV.pushHistory();
-          img.racimo.puntos.push([ip.x, ip.y]);
+          last.puntos.push([ip.x, ip.y]);
         }
       }
       refresh();
@@ -152,13 +155,14 @@ window.MV = window.MV || {};
         }
       }
       // ¿vértice del racimo?
-      if (img.racimo) {
-        for (let i = 0; i < img.racimo.puntos.length; i++) {
-          const pt = img.racimo.puntos[i];
+      for (let ri = 0; ri < img.racimos.length; ri++) {
+        const pts = img.racimos[ri].puntos;
+        for (let i = 0; i < pts.length; i++) {
+          const pt = pts[i];
           if (hitHandleScreen(sx, sy, pt[0], pt[1])) {
             MV.pushHistory();
-            state.selection = { type: 'racimoPt', index: i };
-            drag = { mode: 'racimoPt', index: i };
+            state.selection = { type: 'racimoPt', ri: ri, index: i };
+            drag = { mode: 'racimoPt', ri: ri, index: i };
             refresh(); return;
           }
         }
@@ -217,7 +221,7 @@ window.MV = window.MV || {};
       b.r = Math.max(2, Math.hypot(ip.x - b.cx, ip.y - b.cy));
       refresh();
     } else if (drag.mode === 'racimoPt') {
-      img.racimo.puntos[drag.index] = [ip.x, ip.y];
+      img.racimos[drag.ri].puntos[drag.index] = [ip.x, ip.y];
       refresh();
     } else if (drag.mode === 'escala') {
       preview.x2 = ip.x; preview.y2 = ip.y;
@@ -261,8 +265,10 @@ window.MV = window.MV || {};
 
   function onDblClick(e) {
     const img = MV.current(); if (!img) return;
-    if (state.tool === 'racimo' && img.racimo && !img.racimo.closed && img.racimo.puntos.length >= 3) {
-      img.racimo.closed = true;
+    const last = img.racimos[img.racimos.length - 1];
+    if (state.tool === 'racimo' && last && !last.closed && last.puntos.length >= 3) {
+      MV.pushHistory();
+      last.closed = true;
       MV.autosave();
       refresh();
     }
@@ -310,9 +316,9 @@ window.MV = window.MV || {};
         b.cx += arrows[e.key][0] * step; b.cy += arrows[e.key][1] * step;
         MV.autosave(); refresh(); return;
       }
-      if (img && sel && sel.type === 'racimoPt' && img.racimo) {
+      if (img && sel && sel.type === 'racimoPt' && img.racimos[sel.ri]) {
         e.preventDefault(); MV.pushHistory();
-        const p = img.racimo.puntos[sel.index];
+        const p = img.racimos[sel.ri].puntos[sel.index];
         p[0] += arrows[e.key][0] * step; p[1] += arrows[e.key][1] * step;
         MV.autosave(); refresh(); return;
       }
@@ -334,10 +340,11 @@ window.MV = window.MV || {};
       if (img && sel) {
         MV.pushHistory();
         if (sel.type === 'baya') img.bayas.splice(sel.index, 1);
-        else if (sel.type === 'racimoPt' && img.racimo) {
-          img.racimo.puntos.splice(sel.index, 1);
-          if (img.racimo.puntos.length < 3) img.racimo.closed = false;
-          if (img.racimo.puntos.length === 0) img.racimo = null;
+        else if (sel.type === 'racimoPt' && img.racimos[sel.ri]) {
+          const r = img.racimos[sel.ri];
+          r.puntos.splice(sel.index, 1);
+          if (r.puntos.length < 3) r.closed = false;
+          if (r.puntos.length === 0) img.racimos.splice(sel.ri, 1);
         }
         state.selection = null;
         MV.autosave(); refresh();

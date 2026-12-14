@@ -42,7 +42,7 @@ window.MV = window.MV || {};
       im.escala_mm_px = o.escala_mm_px || null;
       im.escalaLinea = o.escalaLinea || null;
       im.bayas = o.bayas || [];
-      im.racimo = o.racimo || null;
+      im.racimos = MV.racimos.normalize(o).slice();
       im.ficha = Object.assign(im.ficha, o.ficha || {});
       im.verdad = Object.assign(im.verdad, o.verdad || {});
       state.images.push(im);
@@ -113,19 +113,15 @@ window.MV = window.MV || {};
       const h = clamp01((2 * b.r) / im.h);
       lines.push('0 ' + f6(xc) + ' ' + f6(yc) + ' ' + f6(w) + ' ' + f6(h));
     });
-    // clase 1 = racimo (caja englobante del polígono, para el detector de la etapa 1)
-    if (im.racimo && im.racimo.puntos && im.racimo.puntos.length >= 3) {
-      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-      im.racimo.puntos.forEach(function (p) {
-        x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]);
-        x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]);
-      });
-      const xc = clamp01(((x0 + x1) / 2) / im.w);
-      const yc = clamp01(((y0 + y1) / 2) / im.h);
-      const w = clamp01((x1 - x0) / im.w);
-      const h = clamp01((y1 - y0) / im.h);
+    // clase 1 = racimo (una caja englobante por polígono, para el detector de la etapa 1)
+    MV.racimos.valid(im.racimos).forEach(function (r) {
+      const bb = MV.racimos.bbox(r);
+      const xc = clamp01(((bb.x0 + bb.x1) / 2) / im.w);
+      const yc = clamp01(((bb.y0 + bb.y1) / 2) / im.h);
+      const w = clamp01((bb.x1 - bb.x0) / im.w);
+      const h = clamp01((bb.y1 - bb.y0) / im.h);
       if (w > 0 && h > 0) lines.push('1 ' + f6(xc) + ' ' + f6(yc) + ' ' + f6(w) + ' ' + f6(h));
-    }
+    });
     return lines.join('\n');
   }
   function clamp01(x) { return Math.max(0, Math.min(1, x)); }

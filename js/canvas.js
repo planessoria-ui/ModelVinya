@@ -71,10 +71,10 @@ window.MV = window.MV || {};
     ctx.drawImage(img.imgEl, v.offsetX, v.offsetY, img.w * v.scale, img.h * v.scale);
     ctx.restore();
 
-    // Racimo (polígono)
-    if (img.racimo && img.racimo.puntos && img.racimo.puntos.length) {
-      drawPolygon(img.racimo.puntos, img.racimo.closed);
-    }
+    // Racimos (polígonos)
+    (img.racimos || []).forEach(function (r) {
+      if (r && r.puntos && r.puntos.length) drawPolygon(r.puntos, r.closed);
+    });
 
     // Bayas (círculos)
     const sel = state.selection;

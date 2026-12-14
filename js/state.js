@@ -14,7 +14,7 @@ window.MV = window.MV || {};
   //   escala_mm_px (number|null),
   //   escalaLinea ({x1,y1,x2,y2,mm}|null),
   //   bayas: [{cx,cy,r}],            // px de imagen
-  //   racimo: {puntos:[[x,y],...]} | null,
+  //   racimos: [{puntos:[[x,y],...], closed}],   // varios racimos por foto
   //   ficha: {id_racimo,fecha,variedad,fase_fenologica,tratamiento,vigor,orientacion,sistema_conduccion},
   //   verdad: {N_total_real,Diam_real_mm,Peso_baya_real_g,Peso_racimo_real_g}
   // }
@@ -28,7 +28,7 @@ window.MV = window.MV || {};
     defaultRadius: 12,    // radio por defecto para bayas (px imagen)
     showDiam: true,       // mostrar el diámetro (mm) sobre cada baya
     view: { scale: 1, offsetX: 0, offsetY: 0 }, // transformada del canvas
-    selection: null,      // {type:'baya', index} | {type:'racimoPt', index} | null
+    selection: null,      // {type:'baya', index} | {type:'racimoPt', ri, index} | null
     history: [],          // pila de snapshots (JSON sin imágenes)
     future: [],           // pila de rehacer
     _nextId: 1,
@@ -47,7 +47,7 @@ window.MV = window.MV || {};
       escala_mm_px: null,
       escalaLinea: null,
       bayas: [],
-      racimo: null,
+      racimos: [],
       ficha: {
         id_racimo: '', fecha: '', variedad: '', fase_fenologica: '',
         tratamiento: '', vigor: '', orientacion: '', sistema_conduccion: '',
@@ -71,7 +71,7 @@ window.MV = window.MV || {};
     return JSON.stringify({
       idx: state.currentIndex,
       bayas: img.bayas,
-      racimo: img.racimo,
+      racimos: img.racimos,
       escalaLinea: img.escalaLinea,
       escala_mm_px: img.escala_mm_px,
     });
@@ -91,7 +91,7 @@ window.MV = window.MV || {};
     if (!img) return;
     state.currentIndex = snap.idx;
     img.bayas = snap.bayas;
-    img.racimo = snap.racimo;
+    img.racimos = snap.racimos || [];
     img.escalaLinea = snap.escalaLinea;
     img.escala_mm_px = snap.escala_mm_px;
   }
@@ -124,7 +124,11 @@ window.MV = window.MV || {};
         const o = {
           id: im.id, nombre: im.nombre, w: im.w, h: im.h,
           escala_mm_px: im.escala_mm_px, escalaLinea: im.escalaLinea,
-          bayas: im.bayas, racimo: im.racimo, ficha: im.ficha, verdad: im.verdad,
+          bayas: im.bayas,
+          racimos: im.racimos,
+          // compatibilidad con versiones antiguas: primer racimo
+          racimo: im.racimos[0] || null,
+          ficha: im.ficha, verdad: im.verdad,
         };
         if (includeImages) o.dataURL = im.dataURL;
         return o;
